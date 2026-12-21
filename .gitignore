@@ -32,3 +32,17 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# Binaries
+/mcmod-downloader
+
+# Nix build outputs
+result
+result-*
+
+# Temp / editor files
+*.tmp
+*.swp
+*.swo
+*~
+.DS_Store
