@@ -56,8 +56,7 @@
 
           subPackages = [ "cmd/mcmod-downloader" ];
 
-          # Lock vendorHash once cmd/mcmod-downloader and final dependencies are added.
-          vendorHash = null;
+          vendorHash = "sha256-Y4JIMb0zwQEbf0HejtLJQwk1OtOJDHayg3DJ/d93P8s=";
 
           nativeBuildInputs = [
             pkgs.pkg-config
@@ -67,10 +66,8 @@
           buildInputs = linuxFyneDeps pkgs;
 
           postInstall = ''
-            if [ -x "$out/bin/mcmod-downloader" ]; then
-              wrapProgram "$out/bin/mcmod-downloader" \
-                --set-default MCMOD_DEFAULT_JP_FONT "${pkgs.migu}/share/fonts/truetype/migu/migu-1p-regular.ttf"
-            fi
+            wrapProgram "$out/bin/mcmod-downloader" \
+              --set-default MCMOD_DEFAULT_JP_FONT "${pkgs.migu}/share/fonts/truetype/migu/migu-1p-regular.ttf"
           '';
         };
       });

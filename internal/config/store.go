@@ -65,10 +65,7 @@ func (s *Store) BlacklistPath() string {
 
 func (s *Store) LoadConfig() (*Config, error) {
 	cfg := &Config{}
-	if err := readJSON(filepath.Join(s.dir, configFileName), cfg); err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return cfg, nil
-		}
+	if err := readJSON(filepath.Join(s.dir, configFileName), cfg); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return nil, err
 	}
 	return cfg, nil
@@ -85,14 +82,15 @@ func (s *Store) SaveConfig(cfg *Config) error {
 func (s *Store) LoadBlacklist() (*Blacklist, error) {
 	path := s.BlacklistPath()
 	bl := &Blacklist{}
-	if err := readJSON(path, bl); err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			bl = DefaultBlacklist()
-			if saveErr := s.SaveBlacklist(bl); saveErr != nil {
-				return nil, saveErr
-			}
-			return bl, nil
+	err := readJSON(path, bl)
+	if errors.Is(err, os.ErrNotExist) {
+		bl = DefaultBlacklist()
+		if err := s.SaveBlacklist(bl); err != nil {
+			return nil, err
 		}
+		return bl, nil
+	}
+	if err != nil {
 		return nil, err
 	}
 	if err := bl.Validate(); err != nil {
@@ -110,11 +108,7 @@ func (s *Store) SaveBlacklist(bl *Blacklist) error {
 
 func (s *Store) LoadState() (*State, error) {
 	st := &State{}
-	if err := readJSON(filepath.Join(s.dir, stateFileName), st); err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			st.ModsByInstance = map[string][]domain.ModEntry{}
-			return st, nil
-		}
+	if err := readJSON(filepath.Join(s.dir, stateFileName), st); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return nil, err
 	}
 	if st.ModsByInstance == nil {
@@ -136,11 +130,7 @@ func (s *Store) SaveState(st *State) error {
 
 func (s *Store) LoadETagCache() (*ETagCache, error) {
 	cache := &ETagCache{}
-	if err := readJSON(filepath.Join(s.dir, etagCacheFileName), cache); err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			cache.Repos = map[string]ETagEntry{}
-			return cache, nil
-		}
+	if err := readJSON(filepath.Join(s.dir, etagCacheFileName), cache); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return nil, err
 	}
 	if cache.Repos == nil {

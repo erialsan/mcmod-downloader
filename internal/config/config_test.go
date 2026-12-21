@@ -133,7 +133,6 @@ func TestStoreSaveLoadAndDefaultBlacklist(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "nested-config")
 	store := NewStore(dir)
 
-	// First LoadBlacklist auto-creates blacklist.json with defaults.
 	bl, err := store.LoadBlacklist()
 	if err != nil {
 		t.Fatalf("LoadBlacklist first run: %v", err)
@@ -145,14 +144,12 @@ func TestStoreSaveLoadAndDefaultBlacklist(t *testing.T) {
 		t.Fatalf("expected blacklist.json to exist at %s: %v", store.BlacklistPath(), err)
 	}
 
-	// Saving invalid regex fails and does not overwrite valid file.
 	badBL := DefaultBlacklist()
 	badBL.ExcludeRegex = []string{"(broken"}
 	if err := store.SaveBlacklist(badBL); err == nil {
 		t.Fatal("expected SaveBlacklist to reject invalid regex")
 	}
 
-	// Config round-trip + permissions check.
 	wantCfg := &Config{
 		PrismDataDir: "/home/user/.local/share/PrismLauncher",
 		CustomDirs: []CustomDirConfig{
@@ -185,7 +182,6 @@ func TestStoreSaveLoadAndDefaultBlacklist(t *testing.T) {
 		t.Fatalf("config.json perm = %o, want 0600", perm)
 	}
 
-	// State round-trip (empty first, then populated).
 	emptyState, err := store.LoadState()
 	if err != nil {
 		t.Fatalf("LoadState empty: %v", err)
@@ -221,7 +217,6 @@ func TestStoreSaveLoadAndDefaultBlacklist(t *testing.T) {
 		t.Fatalf("LoadState mismatch: got %+v", gotState)
 	}
 
-	// ETagCache round-trip.
 	emptyCache, err := store.LoadETagCache()
 	if err != nil {
 		t.Fatalf("LoadETagCache empty: %v", err)
@@ -260,7 +255,6 @@ func TestStoreSaveLoadAndDefaultBlacklist(t *testing.T) {
 		t.Fatalf("LoadETagCache mismatch: got %+v", gotCache)
 	}
 
-	// Verify no leftover temp files remain in config dir.
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		t.Fatalf("ReadDir: %v", err)

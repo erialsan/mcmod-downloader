@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 )
@@ -69,7 +70,7 @@ func (b *Blacklist) Match(filename string) (excluded bool, reason string) {
 			continue
 		}
 		if strings.HasSuffix(lowerBase, strings.ToLower(suffix)) {
-			return true, fmt.Sprintf("suffix:%s", suffix)
+			return true, "suffix:" + suffix
 		}
 	}
 
@@ -78,7 +79,7 @@ func (b *Blacklist) Match(filename string) (excluded bool, reason string) {
 	for _, kw := range b.ExcludeKeywords {
 		kwTokens := splitTokens(strings.ToLower(kw))
 		if len(kwTokens) > 0 && containsTokenSeq(tokens, kwTokens) {
-			return true, fmt.Sprintf("keyword:%s", kw)
+			return true, "keyword:" + kw
 		}
 	}
 
@@ -91,7 +92,7 @@ func (b *Blacklist) Match(filename string) (excluded bool, reason string) {
 			continue
 		}
 		if re.MatchString(base) {
-			return true, fmt.Sprintf("regex:%s", pattern)
+			return true, "regex:" + pattern
 		}
 	}
 
@@ -109,14 +110,7 @@ func containsTokenSeq(tokens, seq []string) bool {
 		return false
 	}
 	for i := 0; i <= len(tokens)-len(seq); i++ {
-		matched := true
-		for j := range seq {
-			if tokens[i+j] != seq[j] {
-				matched = false
-				break
-			}
-		}
-		if matched {
+		if slices.Equal(tokens[i:i+len(seq)], seq) {
 			return true
 		}
 	}

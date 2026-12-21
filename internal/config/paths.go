@@ -9,7 +9,6 @@ import (
 
 const appDirName = "mcmod-downloader"
 
-// ResolveDir returns the application config directory, honoring override when non-empty.
 func ResolveDir(override string) (string, error) {
 	if trimmed := strings.TrimSpace(override); trimmed != "" {
 		return filepath.Clean(trimmed), nil
