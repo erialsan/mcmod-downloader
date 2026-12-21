@@ -1,0 +1,4 @@
+fyne.io/fyne/v2 v2.8.5 h1:3zHYuOS5AhZIEeiKG+QadgvYHqE5R9dxhl5GVUIZxvY=
+fyne.io/fyne/v2 v2.8.5/go.mod h1:kmfyJRefPv3Eh4673sdOdPFPRTZygrWl/9lHmCWK/Rc=
+github.com/BurntSushi/toml v1.6.0 h1:dRaEfpa2VI55EwlIW72hMRHdWouJeRF7TPYhI+AUQjk=
+github.com/BurntSushi/toml v1.6.0/go.mod h1:ukJfTF/6rtPPRCnwkur4qwRxa8vTRFBF0uk2lLoLwho=
