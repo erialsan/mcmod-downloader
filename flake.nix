@@ -48,28 +48,67 @@
         };
       });
 
-      packages = forAllSystems (pkgs: {
-        default = pkgs.buildGoModule {
-          pname = "mcmod-downloader";
-          version = "0.1.0";
-          src = self;
+      packages = forAllSystems (pkgs:
+        let
+          isLinux = pkgs.stdenv.hostPlatform.isLinux;
+          mcmod-downloader = pkgs.buildGoModule {
+            pname = "mcmod-downloader";
+            version = "0.1.0";
+            src = self;
 
-          subPackages = [ "cmd/mcmod-downloader" ];
+            subPackages = [ "cmd/mcmod-downloader" ];
 
-          vendorHash = "sha256-Y4JIMb0zwQEbf0HejtLJQwk1OtOJDHayg3DJ/d93P8s=";
+            vendorHash = "sha256-Y4JIMb0zwQEbf0HejtLJQwk1OtOJDHayg3DJ/d93P8s=";
 
-          nativeBuildInputs = [
-            pkgs.pkg-config
-            pkgs.makeWrapper
-          ];
+            nativeBuildInputs = [
+              pkgs.pkg-config
+              pkgs.makeWrapper
+            ] ++ pkgs.lib.optionals isLinux [
+              pkgs.copyDesktopItems
+            ];
 
-          buildInputs = linuxFyneDeps pkgs;
+            buildInputs = linuxFyneDeps pkgs;
 
-          postInstall = ''
-            wrapProgram "$out/bin/mcmod-downloader" \
-              --set-default MCMOD_DEFAULT_JP_FONT "${pkgs.migu}/share/fonts/truetype/migu/migu-1p-regular.ttf"
-          '';
+            desktopItems = pkgs.lib.optionals isLinux [
+              (pkgs.makeDesktopItem {
+                name = "mcmod-downloader";
+                exec = "mcmod-downloader";
+                desktopName = "MC Mod Downloader";
+                comment = "GitHub Releases Minecraft Mod manager for Prism Launcher";
+                categories = [ "Game" ];
+              })
+            ];
+
+            postInstall = ''
+              wrapProgram "$out/bin/mcmod-downloader" \
+                --set-default MCMOD_DEFAULT_JP_FONT "${pkgs.migu}/share/fonts/truetype/migu/migu-1p-regular.ttf"
+            '';
+
+            meta = {
+              description = "GitHub Releases Minecraft Mod manager for Prism Launcher";
+              homepage = "https://github.com/erialsan/mcmod-downloader";
+              license = pkgs.lib.licenses.gpl3Plus;
+              mainProgram = "mcmod-downloader";
+              platforms = pkgs.lib.platforms.unix;
+            };
+          };
+        in
+        {
+          inherit mcmod-downloader;
+          default = mcmod-downloader;
+        }
+      );
+
+      apps = forAllSystems (pkgs: {
+        default = {
+          type = "app";
+          program = "${self.packages.${pkgs.stdenv.hostPlatform.system}.mcmod-downloader}/bin/mcmod-downloader";
+          meta = self.packages.${pkgs.stdenv.hostPlatform.system}.mcmod-downloader.meta;
         };
       });
+
+      overlays.default = final: _prev: {
+        mcmod-downloader = self.packages.${final.stdenv.hostPlatform.system}.mcmod-downloader;
+      };
     };
 }
