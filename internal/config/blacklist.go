@@ -31,6 +31,7 @@ func DefaultBlacklist() *Blacklist {
 			"api",
 			"slim",
 			"test",
+			"predowngrade",
 		},
 		ExcludeSuffixes: []string{
 			"-sources.jar",
