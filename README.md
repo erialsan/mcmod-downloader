@@ -1,6 +1,6 @@
 # mcmod-downloader
 
-GitHub Releases で配布されている Minecraft Mod を Prism Launcher インスタンス向けに管理・更新する Go + Fyne 製デスクトップアプリです。
+Minecraft Mod を Prism Launcher インスタンス向けに管理・更新する Go + Fyne 製デスクトップアプリです。
 
 ## インストール
 
