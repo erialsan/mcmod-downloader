@@ -233,18 +233,18 @@ func TestCustomProviderAndDiscoverAll(t *testing.T) {
 
 func TestDefaultPrismDirs(t *testing.T) {
 	linuxXDG := defaultPrismDirs("linux", "/home/alice", "/xdg/data", "")
-	if len(linuxXDG) != 2 || linuxXDG[0] != "/xdg/data/PrismLauncher" ||
-		linuxXDG[1] != "/home/alice/.var/app/org.prismlauncher.PrismLauncher/data/PrismLauncher" {
+	if len(linuxXDG) != 2 || linuxXDG[0] != filepath.FromSlash("/xdg/data/PrismLauncher") ||
+		linuxXDG[1] != filepath.FromSlash("/home/alice/.var/app/org.prismlauncher.PrismLauncher/data/PrismLauncher") {
 		t.Errorf("linux XDG dirs = %v", linuxXDG)
 	}
 
 	linuxDefault := defaultPrismDirs("linux", "/home/alice", "", "")
-	if len(linuxDefault) != 2 || linuxDefault[0] != "/home/alice/.local/share/PrismLauncher" {
+	if len(linuxDefault) != 2 || linuxDefault[0] != filepath.FromSlash("/home/alice/.local/share/PrismLauncher") {
 		t.Errorf("linux default dirs = %v", linuxDefault)
 	}
 
 	darwin := defaultPrismDirs("darwin", "/Users/alice", "", "")
-	if len(darwin) != 1 || darwin[0] != "/Users/alice/Library/Application Support/PrismLauncher" {
+	if len(darwin) != 1 || darwin[0] != filepath.FromSlash("/Users/alice/Library/Application Support/PrismLauncher") {
 		t.Errorf("darwin dirs = %v", darwin)
 	}
 

@@ -26,35 +26,54 @@
           pkgs.libxi
           pkgs.libxxf86vm
         ];
+      fastStdenv = pkgs:
+        if pkgs.stdenv.hostPlatform.isLinux then
+          pkgs.stdenvAdapters.useMoldLinker pkgs.clangStdenv
+        else
+          pkgs.stdenv;
     in
     {
-      devShells = forAllSystems (pkgs: {
-        default = pkgs.mkShell {
-          nativeBuildInputs = [
-            pkgs.go
-            pkgs.gopls
-            pkgs.pkg-config
-            pkgs.gcc
-            pkgs.migu
-          ] ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [
-            pkgs.xvfb-run
-          ];
+      devShells = forAllSystems (pkgs:
+        let
+          stdenv = fastStdenv pkgs;
+        in
+        {
+          default = (pkgs.mkShell.override { inherit stdenv; }) {
+            nativeBuildInputs = [
+              pkgs.go
+              pkgs.gopls
+              pkgs.pkg-config
+              pkgs.migu
+            ] ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+              pkgs.xvfb-run
+            ];
 
-          buildInputs = linuxFyneDeps pkgs;
+            buildInputs = linuxFyneDeps pkgs;
 
-          shellHook = ''
-            export MCMOD_DEFAULT_JP_FONT="${pkgs.migu}/share/fonts/truetype/migu/migu-1p-regular.ttf"
-          '';
-        };
-      });
+            shellHook = ''
+              export MCMOD_DEFAULT_JP_FONT="${pkgs.migu}/share/fonts/truetype/migu/migu-1p-regular.ttf"
+            '';
+          };
+        }
+      );
 
       packages = forAllSystems (pkgs:
         let
           isLinux = pkgs.stdenv.hostPlatform.isLinux;
-          mcmod-downloader = pkgs.buildGoModule {
+          stdenv = fastStdenv pkgs;
+          buildGoModule = pkgs.buildGoModule.override { inherit stdenv; };
+          mcmod-downloader = buildGoModule {
             pname = "mcmod-downloader";
             version = "0.1.0";
-            src = self;
+            src = pkgs.lib.fileset.toSource {
+              root = ./.;
+              fileset = pkgs.lib.fileset.unions [
+                ./go.mod
+                ./go.sum
+                ./cmd
+                ./internal
+              ];
+            };
 
             subPackages = [ "cmd/mcmod-downloader" ];
 

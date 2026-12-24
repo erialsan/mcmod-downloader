@@ -62,11 +62,17 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
+            clang \
+            mold \
             pkg-config \
             libgl1-mesa-dev \
             xorg-dev \
             libwayland-dev \
             libxkbcommon-dev
+          {
+            echo "CC=clang"
+            echo "CGO_LDFLAGS=-fuse-ld=mold"
+          } >> "$GITHUB_ENV"
 
       - name: Setup MSYS2 MinGW GCC
         if: runner.os == 'Windows'

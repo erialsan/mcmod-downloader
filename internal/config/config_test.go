@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -15,8 +16,9 @@ func TestResolveDir(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveDir override: %v", err)
 	}
-	if override != "/tmp/custom-mcmod" {
-		t.Fatalf("got %q, want %q", override, "/tmp/custom-mcmod")
+	wantOverride := filepath.FromSlash("/tmp/custom-mcmod")
+	if override != wantOverride {
+		t.Fatalf("got %q, want %q", override, wantOverride)
 	}
 
 	def, err := ResolveDir("")
@@ -178,8 +180,10 @@ func TestStoreSaveLoadAndDefaultBlacklist(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stat config.json: %v", err)
 	}
-	if perm := info.Mode().Perm(); perm != 0o600 {
-		t.Fatalf("config.json perm = %o, want 0600", perm)
+	if runtime.GOOS != "windows" {
+		if perm := info.Mode().Perm(); perm != 0o600 {
+			t.Fatalf("config.json perm = %o, want 0600", perm)
+		}
 	}
 
 	emptyState, err := store.LoadState()
