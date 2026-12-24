@@ -57,6 +57,18 @@ func TestBlacklistMatch(t *testing.T) {
 			prefix:   "suffix:",
 		},
 		{
+			name:     "suffix predowngrade match",
+			filename: "mod-1.0.0-predowngrade.jar",
+			excluded: true,
+			prefix:   "suffix:",
+		},
+		{
+			name:     "keyword predowngrade match",
+			filename: "predowngrade.jar",
+			excluded: true,
+			prefix:   "keyword:",
+		},
+		{
 			name:     "token match api",
 			filename: "architectury-api-9.2.14-fabric.jar",
 			excluded: true,

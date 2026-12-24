@@ -38,6 +38,7 @@ func DefaultBlacklist() *Blacklist {
 			"-javadoc.jar",
 			"-dev.jar",
 			"-api.jar",
+			"-predowngrade.jar",
 		},
 		ExcludeRegex: []string{},
 	}
