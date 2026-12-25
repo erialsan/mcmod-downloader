@@ -53,9 +53,26 @@ func Match(releases []domain.Release, inst domain.Instance, bl *config.Blacklist
 		return MatchResult{Reason: "該当するリリースがありません"}
 	}
 
+	sort.SliceStable(eligible, func(i, j int) bool {
+		ti, tj := eligible[i].PublishedAt, eligible[j].PublishedAt
+		if ti.Equal(tj) {
+			return false
+		}
+		if ti.IsZero() {
+			return false
+		}
+		if tj.IsZero() {
+			return true
+		}
+		return ti.After(tj)
+	})
+
 	var best *evaluatedRelease
+	var firstConflicting *evaluatedRelease
 	var firstAllFiltered *evaluatedRelease
 
+	// Prefer the newest release without an explicit loader/MC-version conflict;
+	// asset scores rank candidates within a release, not older releases over newer ones.
 	for _, rel := range eligible {
 		ev := evaluateRelease(rel, inst, bl, savedPattern)
 		if len(ev.candidates) == 0 {
@@ -68,11 +85,19 @@ func Match(releases []domain.Release, inst domain.Instance, bl *config.Blacklist
 			}
 			continue
 		}
-		if best == nil || ev.bestScore > best.bestScore ||
-			(ev.bestScore == best.bestScore && rel.PublishedAt.After(best.release.PublishedAt)) {
+		if !ev.conflict {
 			evCopy := ev
 			best = &evCopy
+			break
 		}
+		if firstConflicting == nil {
+			evCopy := ev
+			firstConflicting = &evCopy
+		}
+	}
+
+	if best == nil {
+		best = firstConflicting
 	}
 
 	if best == nil {
@@ -163,7 +188,10 @@ func evaluateRelease(rel domain.Release, inst domain.Instance, bl *config.Blackl
 	}
 
 	sort.SliceStable(valid, func(i, j int) bool {
-		return valid[i].score > valid[j].score
+		if valid[i].score != valid[j].score {
+			return valid[i].score > valid[j].score
+		}
+		return !valid[i].conflict && valid[j].conflict
 	})
 
 	ev.bestIdx = valid[0].idx
@@ -276,8 +304,8 @@ func detectFilenameLoaders(name string) []domain.LoaderType {
 	return loaders
 }
 
-// Matches MC versions like 1.21, 1.21.1, 1.21.x, mc1.20.4 (minor >= 7 to avoid mod versions like 1.0.0).
-var mcVersionRe = regexp.MustCompile(`(?i)(?:mc)?(1\.(?:[7-9]|[1-9]\d)(?:\.(?:\d+|x))?)`)
+// Matches MC versions like 1.21, 1.21.1, 1.21.x, mc1.20.4, 26.1, 26.1.1, mc26.1.
+var mcVersionRe = regexp.MustCompile(`(?i)(?:mc)?((?:1\.(?:[7-9]|[1-9]\d)|(?:2[6-9]|[3-9]\d)\.[1-9]\d?)(?:\.(?:\d+|x))?)`)
 
 func extractMCVersions(s string) []string {
 	matches := mcVersionRe.FindAllStringSubmatchIndex(s, -1)
