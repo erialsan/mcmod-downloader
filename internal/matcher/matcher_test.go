@@ -338,6 +338,63 @@ func TestMatchYearBasedMCVersionAndAllConflictingFallback(t *testing.T) {
 	}
 }
 
+func TestMatchModVersionNotMistakenForMCVersion(t *testing.T) {
+	bl := config.DefaultBlacklist()
+	now := time.Now()
+	inst := domain.Instance{Loader: domain.LoaderForge, MCVersion: "1.7.10"}
+
+	// e.g. GTNH Backhand: mod version 1.9.2 on MC 1.7.10 must not trigger mc-conflict:1.9.2.
+	releases := []domain.Release{
+		{
+			TagName:     "1.9.2",
+			Name:        "1.9.2",
+			PublishedAt: now,
+			Assets: []domain.Asset{
+				{ID: 1, Name: "backhand-1.9.2.jar"},
+				{ID: 2, Name: "backhand-1.9.2-api.jar"},
+				{ID: 3, Name: "backhand-1.9.2-dev.jar"},
+				{ID: 4, Name: "backhand-1.9.2-sources.jar"},
+			},
+		},
+		{
+			TagName:     "1.7.10",
+			Name:        "1.7.10",
+			PublishedAt: now.Add(-48 * time.Hour),
+			Assets: []domain.Asset{
+				{ID: 5, Name: "backhand-1.7.10.jar"},
+			},
+		},
+	}
+
+	res := Match(releases, inst, bl, false, "")
+	if res.Release == nil || res.Release.TagName != "1.9.2" {
+		t.Fatalf("release = %+v, want 1.9.2", res.Release)
+	}
+	if res.Asset == nil || res.Asset.Name != "backhand-1.9.2.jar" {
+		t.Fatalf("asset = %+v, want backhand-1.9.2.jar", res.Asset)
+	}
+	if !res.Confident {
+		t.Fatalf("expected Confident=true, got false (reason=%q)", res.Reason)
+	}
+
+	// Explicit mc prefix still matches MC version while ignoring the release's mod version.
+	mcPrefixed := []domain.Release{
+		{
+			TagName:     "1.12.2",
+			PublishedAt: now,
+			Assets:      []domain.Asset{{ID: 1, Name: "falsepatternlib-mc1.7.10-1.12.2.jar"}},
+		},
+	}
+	res17 := Match(mcPrefixed, inst, bl, false, "")
+	if !res17.Confident || res17.Asset == nil || res17.Asset.Name != "falsepatternlib-mc1.7.10-1.12.2.jar" {
+		t.Fatalf("mc1.7.10 pick on 1.7.10 = (%+v, confident=%v, reason=%q)", res17.Asset, res17.Confident, res17.Reason)
+	}
+	res112 := Match(mcPrefixed, domain.Instance{Loader: domain.LoaderForge, MCVersion: "1.12.2"}, bl, false, "")
+	if res112.Confident {
+		t.Fatalf("expected Confident=false for mc1.7.10 jar on MC 1.12.2, got true (reason=%q)", res112.Reason)
+	}
+}
+
 func TestSuggestPattern(t *testing.T) {
 	cases := []struct {
 		in   string

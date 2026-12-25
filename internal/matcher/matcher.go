@@ -153,7 +153,8 @@ func evaluateRelease(rel domain.Release, inst domain.Instance, bl *config.Blackl
 	}
 
 	instMajorMinor := majorMinor(inst.MCVersion)
-	relMCVersions := extractMCVersions(rel.TagName + " " + rel.Name)
+	modVer := releaseModVersion(rel.TagName)
+	relMCVersions := extractMCVersions(rel.TagName+" "+rel.Name, modVer)
 
 	type scoredMeta struct {
 		idx      int
@@ -175,7 +176,7 @@ func evaluateRelease(rel domain.Release, inst domain.Instance, bl *config.Blackl
 			continue
 		}
 
-		score, reasons, conflict := scoreAsset(asset.Name, inst, instMajorMinor, relMCVersions, savedPattern)
+		score, reasons, conflict := scoreAsset(asset.Name, inst, instMajorMinor, relMCVersions, modVer, savedPattern)
 		cand.Score = score
 		cand.Reasons = reasons
 		idx := len(ev.candidates)
@@ -204,7 +205,7 @@ func evaluateRelease(rel domain.Release, inst domain.Instance, bl *config.Blackl
 	return ev
 }
 
-func scoreAsset(assetName string, inst domain.Instance, instMajorMinor string, relMCVersions []string, savedPattern string) (int, []string, bool) {
+func scoreAsset(assetName string, inst domain.Instance, instMajorMinor string, relMCVersions []string, modVer, savedPattern string) (int, []string, bool) {
 	score := 0
 	var reasons []string
 	conflict := false
@@ -237,7 +238,7 @@ func scoreAsset(assetName string, inst domain.Instance, instMajorMinor string, r
 		return score, reasons, conflict
 	}
 
-	fileMC := extractMCVersions(assetName)
+	fileMC := extractMCVersions(assetName, modVer)
 	if len(fileMC) > 0 {
 		switch {
 		case slices.Contains(fileMC, inst.MCVersion):
@@ -305,9 +306,51 @@ func detectFilenameLoaders(name string) []domain.LoaderType {
 }
 
 // Matches MC versions like 1.21, 1.21.1, 1.21.x, mc1.20.4, 26.1, 26.1.1, mc26.1.
-var mcVersionRe = regexp.MustCompile(`(?i)(?:mc)?((?:1\.(?:[7-9]|[1-9]\d)|(?:2[6-9]|[3-9]\d)\.[1-9]\d?)(?:\.(?:\d+|x))?)`)
+var (
+	mcVersionRe  = regexp.MustCompile(`(?i)(?:mc)?((?:1\.(?:[7-9]|[1-9]\d)|(?:2[6-9]|[3-9]\d)\.[1-9]\d?)(?:\.(?:\d+|x))?)`)
+	tagVersionRe = regexp.MustCompile(`(?i)(mc|v)?(\d+\.\d+(?:\.(?:\d+|x))?)`)
+)
 
-func extractMCVersions(s string) []string {
+// releaseModVersion extracts the release's own version from its tag so bare mod versions
+// (e.g. "1.9.2" in "backhand-1.9.2.jar") are not misread as Minecraft versions.
+func releaseModVersion(tag string) string {
+	matches := tagVersionRe.FindAllStringSubmatchIndex(tag, -1)
+	var vPrefixed, bare []string
+	for _, m := range matches {
+		fullStart, fullEnd := m[0], m[1]
+		prefix := ""
+		if m[2] >= 0 {
+			prefix = strings.ToLower(tag[m[2]:m[3]])
+		}
+		if fullStart > 0 {
+			prev := tag[fullStart-1]
+			if isDigit(prev) || (prefix != "" && isAlpha(prev)) || (prev == '.' && fullStart >= 2 && isDigit(tag[fullStart-2])) {
+				continue
+			}
+		}
+		if fullEnd < len(tag) && (isDigit(tag[fullEnd]) || (tag[fullEnd] == '.' && fullEnd+1 < len(tag) && isDigit(tag[fullEnd+1]))) {
+			continue
+		}
+		ver := strings.ToLower(tag[m[4]:m[5]])
+		if prefix == "mc" || strings.HasSuffix(ver, ".x") {
+			continue
+		}
+		if prefix == "v" {
+			vPrefixed = append(vPrefixed, ver)
+		} else {
+			bare = append(bare, ver)
+		}
+	}
+	if len(vPrefixed) == 1 {
+		return vPrefixed[0]
+	}
+	if len(vPrefixed) == 0 && len(bare) == 1 {
+		return bare[0]
+	}
+	return ""
+}
+
+func extractMCVersions(s, ignoreModVer string) []string {
 	matches := mcVersionRe.FindAllStringSubmatchIndex(s, -1)
 	var out []string
 	for _, m := range matches {
@@ -325,8 +368,7 @@ func extractMCVersions(s string) []string {
 		}
 		v := strings.ToLower(s[verStart:verEnd])
 		hasMCPrefix := verStart > fullStart
-		// Mojang MC versions do not use a .0 patch (e.g. 1.21, not 1.21.0); treat bare 1.x.0 as a mod version.
-		if !hasMCPrefix && strings.HasSuffix(v, ".0") {
+		if !hasMCPrefix && (strings.HasSuffix(v, ".0") || (ignoreModVer != "" && v == ignoreModVer)) {
 			continue
 		}
 		if !slices.Contains(out, v) {
@@ -338,6 +380,10 @@ func extractMCVersions(s string) []string {
 
 func isDigit(b byte) bool {
 	return b >= '0' && b <= '9'
+}
+
+func isAlpha(b byte) bool {
+	return (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z')
 }
 
 func majorMinor(v string) string {
